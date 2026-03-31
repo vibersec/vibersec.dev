@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vibersec — Was your project affected by the axios attack?</title>
+<meta name="description" content="Check if your project was affected by the axios supply chain attack (March 2026). Free, instant, private — everything runs in your browser.">
+<meta property="og:title" content="Vibersec — axios supply chain attack scanner">
+<meta property="og:description" content="Check if your project was affected. Free, instant, private.">
+<meta property="og:url" content="https://vibersec.dev/axios">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@vibersec">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0a0a0f;
+  --surface: #12121a;
+  --border: #1e1e2e;
+  --text: #e2e2e8;
+  --text-muted: #8888a0;
+  --accent: #6ee7b7;
+  --accent-dim: #2d6a4f;
+  --danger: #f87171;
+  --danger-dim: #7f1d1d;
+  --warning: #fbbf24;
+  --radius: 12px;
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --mono: 'SF Mono', SFMono-Regular, ui-monospace, Menlo, Consolas, monospace;
+}
+
+body {
+  font-family: var(--font);
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+.container {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 3rem 1.5rem 4rem;
+}
+
+/* Header */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.brand-lock {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.brand-name {
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  margin: 1.5rem 0 0.75rem;
+}
+
+.subtitle {
+  color: var(--text-muted);
+  font-size: 1rem;
+  margin-bottom: 2rem;
+}
+
+/* Drop zone */
+.dropzone {
+  border: 2px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+  background: var(--surface);
+  position: relative;
+}
+
+.dropzone:hover, .dropzone.dragover {
+  border-color: var(--accent-dim);
+  background: #0f1f1a;
+}
+
+.dropzone-label {
+  font-size: 1rem;
+  margin-bottom: 0.25rem;
+}
+
+.dropzone-hint {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.dropzone input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.or-divider {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  text-align: center;
+  margin: 1rem 0;
+}
+
+textarea {
+  width: 100%;
+  min-height: 140px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  padding: 1rem;
+  resize: vertical;
+  transition: border-color 0.2s;
+}
+
+textarea:focus {
+  outline: none;
+  border-color: var(--accent-dim);
+}
+
+textarea::placeholder {
+  color: var(--text-muted);
+}
+
+.scan-btn {
+  display: block;
+  width: 100%;
+  padding: 0.85rem;
+  margin-top: 1rem;
+  background: var(--accent);
+  color: #0a0a0f;
+  font-family: var(--font);
+  font-size: 1rem;
+  font-weight: 600;
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: opacity 0.2s;
+}
+
+.scan-btn:hover { opacity: 0.9; }
+.scan-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.privacy-note {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  margin-top: 0.75rem;
+  justify-content: center;
+}
+
+.privacy-dot {
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* Results */
+.results {
+  margin-top: 2rem;
+  display: none;
+}
+
+.results.visible { display: block; }
+
+.result-card {
+  border-radius: var(--radius);
+  padding: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+.result-clean {
+  background: #0a1f15;
+  border: 1px solid var(--accent-dim);
+}
+
+.result-affected {
+  background: #1f0a0a;
+  border: 1px solid var(--danger-dim);
+}
+
+.result-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.result-icon {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.result-title {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.result-clean .result-title { color: var(--accent); }
+.result-affected .result-title { color: var(--danger); }
+
+.result-body {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+
+.result-body strong {
+  color: var(--text);
+}
+
+.findings-list {
+  list-style: none;
+  margin: 0.75rem 0;
+  padding: 0;
+}
+
+.findings-list li {
+  padding: 0.4rem 0 0.4rem 1.25rem;
+  position: relative;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+}
+
+.findings-list li::before {
+  content: "!";
+  position: absolute;
+  left: 0;
+  color: var(--danger);
+  font-weight: 700;
+}
+
+/* Deep scan section */
+.deep-scan {
+  margin-top: 2.5rem;
+  display: none;
+}
+
+.deep-scan.visible { display: block; }
+
+.deep-scan h2 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  letter-spacing: -0.02em;
+}
+
+.deep-scan-intro {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin-bottom: 1.25rem;
+}
+
+.platform-group {
+  margin-bottom: 1.25rem;
+}
+
+.platform-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 0.4rem;
+}
+
+.cmd-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.4rem;
+}
+
+.cmd-text {
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.copy-btn {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text-muted);
+  font-family: var(--font);
+  font-size: 0.75rem;
+  padding: 0.25rem 0.6rem;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 0.2s, border-color 0.2s;
+}
+
+.copy-btn:hover { color: var(--text); border-color: var(--text-muted); }
+
+.cmd-explain {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  margin-bottom: 1rem;
+  line-height: 1.5;
+}
+
+/* Separator */
+.section-sep {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 3rem 0;
+}
+
+/* Bottom CTAs */
+.cta-section {
+  text-align: center;
+}
+
+.cta-section h2 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  letter-spacing: -0.02em;
+}
+
+.cta-section p {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin-bottom: 1.5rem;
+}
+
+/* Beehiiv embed */
+#beehiiv-embed {
+  margin: 0 auto 1.5rem;
+  display: flex;
+  justify-content: center;
+}
+
+.follow-link {
+  color: var(--accent);
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.follow-link:hover { text-decoration: underline; }
+
+/* Footer */
+footer {
+  margin-top: 3rem;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+/* Responsive */
+@media (max-width: 480px) {
+  .container { padding: 2rem 1rem 3rem; }
+  h1 { font-size: 1.4rem; }
+  .email-form { flex-direction: column; }
+}
+
+/* Parse error */
+.parse-error {
+  background: #1f1a0a;
+  border: 1px solid #6b5b00;
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  margin-top: 1rem;
+  display: none;
+}
+
+.parse-error.visible { display: block; }
+
+.parse-error p {
+  color: var(--warning);
+  font-size: 0.9rem;
+}
+
+.stats {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  margin-top: 0.5rem;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- Header -->
+  <div class="brand">
+    <div class="brand-lock"><svg width="28" height="28" viewBox="0 0 128 128" fill="none"><defs><radialGradient id="br-eye" cx="0.45" cy="0.4" r="0.6"><stop offset="0%" stop-color="#a7f3d0"/><stop offset="60%" stop-color="#6ee7b7"/><stop offset="100%" stop-color="#10b981"/></radialGradient><filter id="br-g"><feGaussianBlur stdDeviation="4.5" result="b"/><feComposite in="SourceGraphic" in2="b" operator="over"/></filter></defs><rect width="128" height="128" rx="30" fill="#08080e"/><path d="M24 54 C24 26, 40 10, 64 10 C88 10, 104 26, 104 54 L104 100 C104 104, 98 99, 92 103 C86 107, 80 102, 74 106 C68 110, 62 106, 56 102 C50 98, 44 103, 38 100 C32 97, 26 102, 24 100 Z" fill="#151526"/><path d="M30 28 L38 8 L50 20" fill="#151526"/><path d="M78 20 L90 8 L98 28" fill="#151526"/><circle cx="44" cy="52" r="13" fill="url(#br-eye)" filter="url(#br-g)"/><circle cx="84" cy="52" r="13" fill="url(#br-eye)" filter="url(#br-g)"/><ellipse cx="44" cy="52" rx="3" ry="10" fill="#08080e" opacity="0.75"/><ellipse cx="84" cy="52" rx="3" ry="10" fill="#08080e" opacity="0.75"/><circle cx="39" cy="47" r="3.5" fill="white" opacity="0.5"/><circle cx="79" cy="47" r="3.5" fill="white" opacity="0.5"/></svg></div>
+    <span class="brand-name">vibersec</span>
+  </div>
+
+  <h1>Was your project affected by the axios attack?</h1>
+  <p class="subtitle">On March 31, 2026, malicious versions of axios were published to npm. Drop your lockfile below to find out if you're affected. Takes 2 seconds.</p>
+
+  <!-- Scanner -->
+  <div class="dropzone" id="dropzone">
+    <p class="dropzone-label"><strong>Drop your lockfile here</strong></p>
+    <p class="dropzone-hint">package-lock.json, yarn.lock, or pnpm-lock.yaml</p>
+    <input type="file" id="file-input" accept=".json,.lock,.yaml,.yml">
+  </div>
+
+  <p class="or-divider">or paste its contents</p>
+
+  <textarea id="paste-input" placeholder="Paste the contents of your package-lock.json, yarn.lock, or pnpm-lock.yaml here..."></textarea>
+
+  <button class="scan-btn" id="scan-btn" disabled>Scan</button>
+
+  <div class="privacy-note">
+    <span class="privacy-dot"></span>
+    Everything runs in your browser. Nothing is sent anywhere.
+  </div>
+
+  <!-- Parse error -->
+  <div class="parse-error" id="parse-error">
+    <p>Couldn't parse that file. Make sure you're pasting the full contents of a <strong>package-lock.json</strong>, <strong>yarn.lock</strong>, or <strong>pnpm-lock.yaml</strong> file.</p>
+  </div>
+
+  <!-- Results -->
+  <div class="results" id="results"></div>
+
+  <!-- Deep scan -->
+  <div class="deep-scan" id="deep-scan">
+    <h2>Deep scan: check your system</h2>
+    <p class="deep-scan-intro">Your lockfile tells us what was <em>installed</em>. These commands check if malware is <em>running on your machine right now</em>. Open your terminal and run the one for your operating system.</p>
+
+    <div class="platform-group">
+      <p class="platform-label">macOS</p>
+      <div class="cmd-block">
+        <code class="cmd-text">ls -la /Library/Caches/com.apple.act.mond 2>&1</code>
+        <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
+      </div>
+      <p class="cmd-explain">Checks for a C++ RAT binary disguised as an Apple system daemon. If you see file details, your system is compromised. If you see "No such file or directory," you're clean.</p>
+    </div>
+
+    <div class="platform-group">
+      <p class="platform-label">Linux</p>
+      <div class="cmd-block">
+        <code class="cmd-text">ls -la /tmp/ld.py 2>&1</code>
+        <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
+      </div>
+      <p class="cmd-explain">Checks for a Python RAT script dropped by the malware. "No such file" = clean. If the file exists, your system is compromised.</p>
+    </div>
+
+    <div class="platform-group">
+      <p class="platform-label">Windows (PowerShell)</p>
+      <div class="cmd-block">
+        <code class="cmd-text">Test-Path "$env:PROGRAMDATA\wt.exe"</code>
+        <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
+      </div>
+      <p class="cmd-explain">Checks for a PowerShell RAT disguised as Windows Terminal. "False" = clean. "True" = compromised. (Note: this is NOT your real Windows Terminal — the malware copies PowerShell and renames it to hide.)</p>
+    </div>
+
+    <div class="platform-group">
+      <p class="platform-label">All platforms — check for the malicious dependency</p>
+      <div class="cmd-block">
+        <code class="cmd-text">find . -path "*/node_modules/plain-crypto-js" -type d 2>/dev/null</code>
+        <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
+      </div>
+      <p class="cmd-explain">Run this in your project folder. The <code>plain-crypto-js</code> package is the trojan horse — it's a typosquat of the real <code>crypto-js</code> library. If this returns any results, that project was affected. No output = clean.</p>
+    </div>
+
+    <div class="platform-group">
+      <p class="platform-label">All platforms — check for C2 communication</p>
+      <div class="cmd-block">
+        <code class="cmd-text">nslookup sfrclak.com</code>
+        <button class="copy-btn" onclick="copyCmd(this)">Copy</button>
+      </div>
+      <p class="cmd-explain">This is the attacker's command-and-control domain. If it resolves to <code>142.11.206.73</code>, it's still active. To block it on your machine: <code>echo "0.0.0.0 sfrclak.com" | sudo tee -a /etc/hosts</code></p>
+    </div>
+  </div>
+
+  <hr class="section-sep">
+
+  <!-- CTAs -->
+  <div class="cta-section">
+    <h2>Never get caught off guard again.</h2>
+    <p>Get plain-English security alerts when supply chain attacks happen — before they hit the news.</p>
+
+    <div id="beehiiv-embed">
+      <script async src="https://subscribe-forms.beehiiv.com/embed.js"></script>
+      <iframe src="https://subscribe-forms.beehiiv.com/2b75e954-1729-4d2d-a366-6ac22e0a52c6" class="beehiiv-embed" data-test-id="beehiiv-embed" frameborder="0" scrolling="no" style="width: 100%; max-width: 560px; height: 291px; margin: 0; border-radius: 0px; background-color: transparent; box-shadow: 0 0 #0000;"></iframe>
+    </div>
+
+    <a class="follow-link" href="https://x.com/vibersec" target="_blank" rel="noopener">Follow @vibersec on X for real-time alerts &rarr;</a>
+  </div>
+
+  <footer>
+    <p>vibersec.dev &mdash; security for people who build with AI</p>
+  </footer>
+
+</div>
+
+<script>
+// === MALICIOUS PACKAGE SIGNATURES ===
+const THREATS = {
+  axios: {
+    versions: ['1.14.1', '0.30.4'],
+    severity: 'critical',
+    label: 'axios (compromised versions)',
+    detail: 'These versions contain a malicious postinstall hook that installs a cross-platform Remote Access Trojan (RAT).'
+  },
+  'plain-crypto-js': {
+    versions: null, // any version
+    severity: 'critical',
+    label: 'plain-crypto-js (malicious typosquat)',
+    detail: 'This package is the payload delivery mechanism — a typosquat of crypto-js that drops a RAT on your system.'
+  }
+};
+
+// === STATE ===
+let fileContent = '';
+
+// === DOM REFS ===
+const dropzone = document.getElementById('dropzone');
+const fileInput = document.getElementById('file-input');
+const pasteInput = document.getElementById('paste-input');
+const scanBtn = document.getElementById('scan-btn');
+const resultsDiv = document.getElementById('results');
+const deepScan = document.getElementById('deep-scan');
+const parseError = document.getElementById('parse-error');
+
+// === FILE HANDLING ===
+dropzone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  dropzone.classList.add('dragover');
+});
+
+dropzone.addEventListener('dragleave', () => {
+  dropzone.classList.remove('dragover');
+});
+
+dropzone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dropzone.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file) readFile(file);
+});
+
+fileInput.addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (file) readFile(file);
+});
+
+pasteInput.addEventListener('input', () => {
+  fileContent = pasteInput.value;
+  scanBtn.disabled = !fileContent.trim();
+});
+
+function readFile(file) {
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    fileContent = e.target.result;
+    pasteInput.value = fileContent;
+    scanBtn.disabled = false;
+  };
+  reader.readAsText(file);
+}
+
+// === SCANNER ===
+scanBtn.addEventListener('click', scan);
+
+function scan() {
+  parseError.classList.remove('visible');
+  resultsDiv.classList.remove('visible');
+  resultsDiv.innerHTML = '';
+
+  const content = fileContent.trim();
+  if (!content) return;
+
+  let findings = [];
+  let pkgCount = 0;
+
+  // Try to detect lockfile format and parse
+  try {
+    if (content.charAt(0) === '{') {
+      // package-lock.json (v1, v2, v3)
+      const parsed = JSON.parse(content);
+      const result = scanPackageLock(parsed);
+      findings = result.findings;
+      pkgCount = result.count;
+    } else if (content.includes('# yarn lockfile') || content.includes('__metadata:')) {
+      // yarn.lock (v1 or v2/berry)
+      const result = scanYarnLock(content);
+      findings = result.findings;
+      pkgCount = result.count;
+    } else if (content.includes('lockfileVersion:') || content.includes('specifiers:')) {
+      // pnpm-lock.yaml
+      const result = scanPnpmLock(content);
+      findings = result.findings;
+      pkgCount = result.count;
+    } else {
+      // Try JSON parse as fallback
+      const parsed = JSON.parse(content);
+      const result = scanPackageLock(parsed);
+      findings = result.findings;
+      pkgCount = result.count;
+    }
+  } catch (e) {
+    parseError.classList.add('visible');
+    return;
+  }
+
+  renderResults(findings, pkgCount);
+}
+
+function scanPackageLock(parsed) {
+  const findings = [];
+  let count = 0;
+
+  // v2/v3 format: packages object
+  if (parsed.packages) {
+    for (const [path, info] of Object.entries(parsed.packages)) {
+      if (!info.version) continue;
+      count++;
+      const pkgName = extractPkgName(path);
+      checkPackage(pkgName, info.version, findings);
+    }
+  }
+
+  // v1 format: dependencies object (also present in v2 as fallback)
+  if (parsed.dependencies) {
+    count += scanDepsRecursive(parsed.dependencies, findings);
+  }
+
+  return { findings, count: count || '(unknown)' };
+}
+
+function scanDepsRecursive(deps, findings) {
+  let count = 0;
+  for (const [name, info] of Object.entries(deps)) {
+    count++;
+    if (info.version) {
+      checkPackage(name, info.version, findings);
+    }
+    if (info.dependencies) {
+      count += scanDepsRecursive(info.dependencies, findings);
+    }
+  }
+  return count;
+}
+
+function scanYarnLock(content) {
+  const findings = [];
+  let count = 0;
+
+  // yarn.lock v1: "package@version": \n  version "x.y.z"
+  // yarn.lock v2+: "package@npm:x.y.z": \n  version: x.y.z
+  const versionPattern = /^["']?([^@\s"']+)@[^:]*:?\s*$\n\s+version:?\s+["']?(\S+?)["']?\s*$/gm;
+  let match;
+  while ((match = versionPattern.exec(content)) !== null) {
+    count++;
+    checkPackage(match[1], match[2], findings);
+  }
+
+  // Fallback: simpler pattern
+  if (count === 0) {
+    const simplePattern = /^\s+version\s+"([^"]+)"/gm;
+    const namePattern = /^"?(@?[^@\s"]+)@/gm;
+    const names = [];
+    const versions = [];
+    let m;
+    while ((m = namePattern.exec(content)) !== null) names.push(m[1]);
+    while ((m = simplePattern.exec(content)) !== null) versions.push(m[1]);
+    count = Math.min(names.length, versions.length);
+    for (let i = 0; i < count; i++) {
+      checkPackage(names[i], versions[i], findings);
+    }
+  }
+
+  return { findings, count: count || '(unknown)' };
+}
+
+function scanPnpmLock(content) {
+  const findings = [];
+  let count = 0;
+
+  // pnpm-lock.yaml: /package@version or package@version: entries
+  const pattern = /[/'"]?(@?[a-z0-9][\w.\-]*)(?:\/(@?[a-z0-9][\w.\-]*))?@(\d+\.\d+\.\d+[\w.\-]*)/gi;
+  let match;
+  const seen = new Set();
+  while ((match = pattern.exec(content)) !== null) {
+    const name = match[2] ? match[1] + '/' + match[2] : match[1];
+    const version = match[3];
+    const key = name + '@' + version;
+    if (!seen.has(key)) {
+      seen.add(key);
+      count++;
+      checkPackage(name, version, findings);
+    }
+  }
+
+  return { findings, count: count || '(unknown)' };
+}
+
+function extractPkgName(path) {
+  // "node_modules/@scope/name" -> "@scope/name"
+  // "node_modules/name" -> "name"
+  const parts = path.split('node_modules/');
+  return parts[parts.length - 1] || path;
+}
+
+function checkPackage(name, version, findings) {
+  const normalizedName = name.toLowerCase().trim();
+  for (const [threatName, threat] of Object.entries(THREATS)) {
+    if (normalizedName === threatName || normalizedName.endsWith('/' + threatName)) {
+      if (threat.versions === null || threat.versions.includes(version)) {
+        const key = threatName + '@' + version;
+        if (!findings.some(f => f.key === key)) {
+          findings.push({
+            key,
+            name: threatName,
+            version,
+            severity: threat.severity,
+            label: threat.label,
+            detail: threat.detail
+          });
+        }
+      }
+    }
+  }
+}
+
+// === RENDER ===
+function renderResults(findings, pkgCount) {
+  let html = '';
+
+  if (findings.length === 0) {
+    html = `
+      <div class="result-card result-clean">
+        <div class="result-header">
+          <span class="result-icon">&check;</span>
+          <span class="result-title">You're clean.</span>
+        </div>
+        <div class="result-body">
+          No compromised versions of axios or the malicious <code>plain-crypto-js</code> package were found in your lockfile.
+          <p class="stats">Scanned ${pkgCount} packages.</p>
+        </div>
+      </div>
+    `;
+  } else {
+    const findingsHtml = findings.map(f =>
+      `<li><strong>${f.name}@${f.version}</strong> &mdash; ${f.detail}</li>`
+    ).join('');
+
+    html = `
+      <div class="result-card result-affected">
+        <div class="result-header">
+          <span class="result-icon">&cross;</span>
+          <span class="result-title">Your project may be affected.</span>
+        </div>
+        <div class="result-body">
+          <p>We found <strong>${findings.length} compromised package${findings.length > 1 ? 's' : ''}</strong> in your lockfile:</p>
+          <ul class="findings-list">${findingsHtml}</ul>
+          <p><strong>What to do right now:</strong></p>
+          <ol style="margin: 0.5rem 0 0 1.25rem; line-height: 2;">
+            <li>Delete <code>node_modules</code> and reinstall: <code>rm -rf node_modules && npm install</code></li>
+            <li>Make sure axios resolves to <strong>1.14.0</strong> or earlier (not 1.14.1)</li>
+            <li>Run the deep scan commands below to check if the RAT was installed on your system</li>
+            <li>If the RAT is found: <strong>rotate all credentials</strong> (npm tokens, SSH keys, cloud API keys, .env secrets). Treat the machine as compromised.</li>
+          </ol>
+          <p class="stats">Scanned ${pkgCount} packages.</p>
+        </div>
+      </div>
+    `;
+  }
+
+  resultsDiv.innerHTML = html;
+  resultsDiv.classList.add('visible');
+  deepScan.classList.add('visible');
+  resultsDiv.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// === UTILITIES ===
+function copyCmd(btn) {
+  const code = btn.parentElement.querySelector('.cmd-text').textContent;
+  navigator.clipboard.writeText(code).then(() => {
+    btn.textContent = 'Copied';
+    setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+  });
+}
+
+</script>
+
+</body>
+</html>

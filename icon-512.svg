@@ -1,0 +1,46 @@
+<svg width="512" height="512" viewBox="0 0 128 128" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="body" x1="64" y1="8" x2="64" y2="118">
+      <stop offset="0%" stop-color="#1a1a2e"/>
+      <stop offset="100%" stop-color="#0e0e1c"/>
+    </linearGradient>
+    <radialGradient id="eye" cx="0.45" cy="0.4" r="0.6">
+      <stop offset="0%" stop-color="#a7f3d0"/>
+      <stop offset="60%" stop-color="#6ee7b7"/>
+      <stop offset="100%" stop-color="#10b981"/>
+    </radialGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="4.5" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+    <filter id="ambient">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+  </defs>
+  <!-- Background -->
+  <rect width="128" height="128" rx="30" fill="#08080e"/>
+  <!-- Ambient glow -->
+  <ellipse cx="46" cy="52" rx="24" ry="20" fill="#34d399" opacity="0.05" filter="url(#ambient)"/>
+  <ellipse cx="82" cy="52" rx="24" ry="20" fill="#34d399" opacity="0.05" filter="url(#ambient)"/>
+  <!-- Body -->
+  <path d="M24 54 C24 26, 40 10, 64 10 C88 10, 104 26, 104 54 L104 100 C104 104, 98 99, 92 103 C86 107, 80 102, 74 106 C68 110, 62 106, 56 102 C50 98, 44 103, 38 100 C32 97, 26 102, 24 100 Z" fill="url(#body)" stroke="#252540" stroke-width="1.5"/>
+  <!-- Ears -->
+  <path d="M30 28 L38 8 L50 20" stroke="#252540" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="url(#body)"/>
+  <path d="M78 20 L90 8 L98 28" stroke="#252540" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="url(#body)"/>
+  <!-- Inner ears -->
+  <path d="M35 24 L40 12 L47 21" stroke="#34d399" stroke-width="1" stroke-linecap="round" fill="none" opacity="0.2"/>
+  <path d="M81 21 L88 12 L93 24" stroke="#34d399" stroke-width="1" stroke-linecap="round" fill="none" opacity="0.2"/>
+  <!-- Eyes -->
+  <circle cx="44" cy="52" r="13" fill="url(#eye)" filter="url(#glow)"/>
+  <circle cx="84" cy="52" r="13" fill="url(#eye)" filter="url(#glow)"/>
+  <!-- Cat-slit pupils -->
+  <ellipse cx="44" cy="52" rx="3" ry="10" fill="#08080e" opacity="0.75"/>
+  <ellipse cx="84" cy="52" rx="3" ry="10" fill="#08080e" opacity="0.75"/>
+  <!-- Eye highlights -->
+  <circle cx="39" cy="47" r="3.5" fill="white" opacity="0.5"/>
+  <circle cx="79" cy="47" r="3.5" fill="white" opacity="0.5"/>
+  <circle cx="48" cy="56" r="1.5" fill="white" opacity="0.2"/>
+  <circle cx="88" cy="56" r="1.5" fill="white" opacity="0.2"/>
+  <!-- Smile -->
+  <path d="M54 76 Q64 83, 74 76" stroke="#34d399" stroke-width="1.5" stroke-linecap="round" fill="none" opacity="0.2"/>
+</svg>
